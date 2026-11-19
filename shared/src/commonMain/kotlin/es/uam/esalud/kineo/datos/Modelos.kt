@@ -1,4 +1,4 @@
-package es.uam.esalud.kineo.data
+package es.uam.esalud.kineo.datos
 
 data class Paciente(val nombre: String, val email: String, val medico: String)
 

@@ -1,4 +1,4 @@
-package es.uam.esalud.kineo.data
+package es.uam.esalud.kineo.datos
 
 interface Repositorio {
     fun ejercicios(): List<Ejercicio>

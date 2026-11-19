@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import es.uam.esalud.kineo.data.Ejercicio
+import es.uam.esalud.kineo.datos.Ejercicio
 
 @Composable
 fun EsqueletoPantalla(titulo: String, content: @Composable ColumnScope.() -> Unit) {
