@@ -39,6 +39,7 @@ fun NavegacionApp(sesion: SesionViewModel) {
 
     // El nombre del formulario de registro (Firebase por REST solo guarda el correo).
     var nombre by remember { mutableStateOf<String?>(null) }
+    var hechos by remember { mutableStateOf(setOf<String>()) }
     var rolUsuario by remember { mutableStateOf<String?>(null) }
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
@@ -91,12 +92,10 @@ fun NavegacionApp(sesion: SesionViewModel) {
         }
 
         composable<RutaDashboard> {
-            if (rolUsuario == "medico") {
-                // TODO v2: pantalla del profesional (asignar ejercicios a pacientes)
-            }
             DashboardScreen(
                 nombre = nombre ?: usuario?.email,
                 ejercicios = ejerciciosDePrueba,
+                hechos = hechos,
                 onPerfil = { navController.navigate(RutaPerfil) },
                 onEjercicio = { id -> navController.navigate(RutaDetalle(id)) }
             )
@@ -106,6 +105,8 @@ fun NavegacionApp(sesion: SesionViewModel) {
             val ruta: RutaDetalle = entrada.toRoute()
             DetalleScreen(
                 item = ejerciciosDePrueba.find { it.asignacion.id == ruta.asignacionId },
+                hecho = ruta.asignacionId in hechos,
+                onMarcarHecho = { hechos = hechos + ruta.asignacionId },
                 onBack = { navController.popBackStack() }
             )
         }

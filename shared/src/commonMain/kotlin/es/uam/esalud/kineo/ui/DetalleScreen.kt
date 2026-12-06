@@ -1,11 +1,19 @@
 package es.uam.esalud.kineo.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,7 +23,12 @@ import es.uam.esalud.kineo.datos.EjercicioAsignado
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-fun DetalleScreen(item: EjercicioAsignado?, onBack: () -> Unit) {
+fun DetalleScreen(
+    item: EjercicioAsignado?,
+    hecho: Boolean,
+    onMarcarHecho: () -> Unit,
+    onBack: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -24,28 +37,27 @@ fun DetalleScreen(item: EjercicioAsignado?, onBack: () -> Unit) {
     ) {
         TextButton(onClick = onBack) { Text("← Volver") }
 
-        if (item == null) Text("Ejercicio no encontrado.")
-        else DetalleContenido(item)
+        if (item == null) {
+            Text("Ejercicio no encontrado.")
+        } else {
+            DetalleContenido(item, hecho, onMarcarHecho)
+        }
     }
 }
 
 @Composable
-private fun DetalleContenido(item: EjercicioAsignado) {
+private fun DetalleContenido(
+    item: EjercicioAsignado,
+    hecho: Boolean,
+    onMarcarHecho: () -> Unit
+) {
     val ej = item.ejercicio
     val asig = item.asignacion
 
     Text(ej.title, style = MaterialTheme.typography.headlineLarge)
     Spacer(Modifier.height(16.dp))
 
-    val videoId = extractYouTubeId(ej.videoUrl)
-    if (videoId != null) {
-        ReproductorVideo(
-            videoId = videoId,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-        )
-    } else {
-        Text("Vídeo no disponible.")
-    }
+    Text("Vídeo: próximamente")
     Spacer(Modifier.height(16.dp))
 
     Text(ej.descripcion, style = MaterialTheme.typography.bodyLarge)
@@ -55,16 +67,23 @@ private fun DetalleContenido(item: EjercicioAsignado) {
     Spacer(Modifier.height(8.dp))
     Text("Series: ${asig.sets}")
     Text("Repeticiones: ${asig.reps}")
-    if (asig.time > 0) Text("Tiempo: ${asig.time}")
+    if (asig.time > 0) Text("Tiempo: ${asig.time} s")
     if (asig.notes.isNotBlank()) {
         Spacer(Modifier.height(12.dp))
         Text("Notas", style = MaterialTheme.typography.titleMedium)
         Text(asig.notes)
     }
-    Spacer(Modifier.height(24.dp))
 
+    // Cronómetro, solo si el ejercicio tiene tiempo
+    if (asig.time > 0) {
+        Spacer(Modifier.height(24.dp))
+        CronometroEjercicio(duracionSegundos = asig.time)
+    }
+
+    // Imagen (devuelve null mientras imagenPorNombre no tenga imágenes)
     val imagen = imagenPorNombre(ej.img)
     if (imagen != null) {
+        Spacer(Modifier.height(24.dp))
         Image(
             painter = painterResource(imagen),
             contentDescription = ej.title,
@@ -72,8 +91,13 @@ private fun DetalleContenido(item: EjercicioAsignado) {
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
         )
     }
-}
 
-fun extractYouTubeId(url: String): String? =
-    Regex("(?:youtu\\.be/|v=|embed/|shorts/)([A-Za-z0-9_-]{11})")
-        .find(url)?.groupValues?.get(1)
+    Spacer(Modifier.height(24.dp))
+    Button(
+        onClick = onMarcarHecho,
+        enabled = !hecho,
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+    ) {
+        Text(if (hecho) "Ejercicio hecho ✓" else "Marcar como hecho")
+    }
+}

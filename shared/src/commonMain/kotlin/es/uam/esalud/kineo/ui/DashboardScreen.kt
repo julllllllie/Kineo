@@ -14,22 +14,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import es.uam.esalud.kineo.datos.EjercicioAsignado
+import es.uam.esalud.kineo.logica.porcentajeProgreso
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import kineo.shared.generated.resources.Res
-import kineo.shared.generated.resources.rodilla1
 
 // Sustituye a rememberDrawableId: no se puede buscar por texto, se usa un when
-fun imagenPorNombre(nombre: String): DrawableResource? = when (nombre) {
-    "rodilla1" -> Res.drawable.rodilla1
-    else -> null
-}
+//fun imagenPorNombre(nombre: String): DrawableResource? = when (nombre) {
+//    "rodilla1" -> Res.drawable.rodilla1
+//    else -> null
+//}
+
+fun imagenPorNombre(nombre: String): DrawableResource? = null
 
 @Composable
 fun DashboardScreen(
     nombre: String?,
     ejercicios: List<EjercicioAsignado>,
     onPerfil: () -> Unit,
+    hechos: Set<String>,
     onEjercicio: (String) -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
@@ -44,6 +47,16 @@ fun DashboardScreen(
             }
 
             Spacer(Modifier.height(24.dp))
+
+            val hechosHoy = ejercicios.count { it.asignacion.id in hechos }
+            val progreso = porcentajeProgreso(hechosHoy, ejercicios.size)
+
+            Text("Progreso de hoy: $progreso %")
+            LinearProgressIndicator(
+                progress = { progreso / 100f },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
 
             if (ejercicios.isEmpty()) {
                 Text("Ningún ejercicio asignado por el momento.")
