@@ -22,7 +22,8 @@ import kotlinx.serialization.json.Json
 data class Usuario(
     val uid: String,
     val email: String,
-    val idToken: String = ""
+    val idToken: String = "",
+    val nombre: String? = null
 )
 
 /**
@@ -72,6 +73,15 @@ class ServicioAuth(private val apiKey: String) {
      * Primero comprueba la contraseña actual iniciando sesión (así también
      * obtiene un idToken reciente), y luego llama a accounts:update.
      */
+    suspend fun guardarNombre(idToken: String, nombre: String) {
+        val url = "https://identitytoolkit.googleapis.com/v1/accounts:update?key=$apiKey"
+        try {
+            cliente.post(url) {
+                contentType(ContentType.Application.Json)
+                setBody(PeticionNombre(idToken, nombre, returnSecureToken = false))
+            }
+        } catch (e: Exception) { }
+    }
     suspend fun cambiarPassword(email: String, actual: String, nueva: String): String? {
         val login = iniciarSesion(email, actual)
         val token = login.usuario?.idToken
@@ -110,7 +120,7 @@ class ServicioAuth(private val apiKey: String) {
             if (respuesta.status.isSuccess()) {
                 val datos: RespuestaCorrecta = respuesta.body()
                 ResultadoAuth(
-                    usuario = Usuario(uid = datos.localId, email = datos.email, idToken = datos.idToken)
+                    usuario = Usuario(uid = datos.localId, email = datos.email, idToken = datos.idToken, nombre = datos.displayName)
                 )
             } else {
                 // Firebase a veces añade una explicación tras el código:
@@ -141,7 +151,8 @@ private data class PeticionAuth(
 private data class RespuestaCorrecta(
     val localId: String,
     val email: String,
-    val idToken: String
+    val idToken: String,
+    val displayName: String? = null
 )
 
 @Serializable
@@ -150,6 +161,12 @@ private data class RespuestaError(val error: DetalleError)
 @Serializable
 private data class DetalleError(val message: String)
 
+@Serializable
+private data class PeticionNombre(
+    val idToken: String,
+    val displayName: String,
+    val returnSecureToken: Boolean
+)
 @Serializable
 private data class PeticionCambioPassword(
     val idToken: String,

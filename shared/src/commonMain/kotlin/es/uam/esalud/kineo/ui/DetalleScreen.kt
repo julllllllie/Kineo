@@ -21,6 +21,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import es.uam.esalud.kineo.datos.EjercicioAsignado
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalUriHandler
 
 @Composable
 fun DetalleScreen(
@@ -57,7 +59,18 @@ private fun DetalleContenido(
     Text(ej.title, style = MaterialTheme.typography.headlineLarge)
     Spacer(Modifier.height(16.dp))
 
-    Text("Vídeo: próximamente")
+    if (ej.videoUrl.isNotBlank()) {
+        val uriHandler = LocalUriHandler.current
+        OutlinedButton(
+            onClick = { uriHandler.openUri(ej.videoUrl) },
+            modifier = Modifier.fillMaxWidth().height(56.dp)
+        ) {
+            Text("▶ Ver vídeo en YouTube")
+        }
+    } else {
+        Text("Vídeo no disponible.")
+    }
+
     Spacer(Modifier.height(16.dp))
 
     Text(ej.descripcion, style = MaterialTheme.typography.bodyLarge)

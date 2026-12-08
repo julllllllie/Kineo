@@ -34,12 +34,19 @@ class SesionViewModel(
     fun iniciarSesion(email: String, password: String) =
         ejecutar { servicio.iniciarSesion(email, password) }
 
-    fun crearCuenta(email: String, password: String) =
-        ejecutar { servicio.crearCuenta(email, password) }
-
-    fun cerrarSesion() {
-        _usuario.value = null
-        _error.value = null
+    fun crearCuenta(email: String, password: String, nombre: String) {
+        viewModelScope.launch {
+            _cargando.value = true
+            _error.value = null
+            val resultado = servicio.crearCuenta(email, password)
+            val usuario = resultado.usuario
+            if (usuario != null) {
+                servicio.guardarNombre(usuario.idToken, nombre)
+                _usuario.value = usuario.copy(nombre = nombre)
+            }
+            _error.value = resultado.error?.let { traducirError(it) }
+            _cargando.value = false
+        }
     }
 
     fun cambiarPassword(actual: String, nueva: String) {
@@ -61,6 +68,12 @@ class SesionViewModel(
      * Lanza la petición sin bloquear la pantalla, igual que guardar() en
      * SuenoViewModel, y actualiza el estado con la respuesta.
      */
+
+    fun cerrarSesion() {
+        _usuario.value = null
+        _error.value = null
+        _mensajePassword.value = null
+    }
     private fun ejecutar(peticion: suspend () -> ResultadoAuth) {
         viewModelScope.launch {
             _cargando.value = true

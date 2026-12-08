@@ -45,3 +45,10 @@ val ejerciciosDePrueba = listOf(
         )
     )
 )
+
+val bancoEjercicios: List<Pair<String, Ejercicio>> = listOf(
+    "e1" to ejerciciosDePrueba[0].ejercicio,
+    "e2" to ejerciciosDePrueba[1].ejercicio
+)
+
+val pacientesDePrueba = listOf("Ana López", "Luis Pérez")

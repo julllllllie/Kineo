@@ -11,6 +11,7 @@ fun PerfilScreen(
     nombre: String?,
     email: String?,
     onCambiarPassword: () -> Unit,
+    onCerrarSesion: () -> Unit,
     onVolver: () -> Unit
 ) {
     Column(
@@ -22,6 +23,7 @@ fun PerfilScreen(
         Text("Email: ${email ?: "..."}")
 
         Button(onClick = onCambiarPassword) { Text("Modificar la contraseña") }
+        OutlinedButton(onClick = onCerrarSesion) { Text("Cerrar sesión") }
         TextButton(onClick = onVolver) { Text("Volver") }
     }
 }

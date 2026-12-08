@@ -17,13 +17,6 @@ import es.uam.esalud.kineo.datos.EjercicioAsignado
 import es.uam.esalud.kineo.logica.porcentajeProgreso
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import kineo.shared.generated.resources.Res
-
-// Sustituye a rememberDrawableId: no se puede buscar por texto, se usa un when
-//fun imagenPorNombre(nombre: String): DrawableResource? = when (nombre) {
-//    "rodilla1" -> Res.drawable.rodilla1
-//    else -> null
-//}
 
 fun imagenPorNombre(nombre: String): DrawableResource? = null
 

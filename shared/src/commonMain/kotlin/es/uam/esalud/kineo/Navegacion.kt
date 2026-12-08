@@ -12,17 +12,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import es.uam.esalud.kineo.auth.SesionViewModel
+import es.uam.esalud.kineo.datos.Asignacion
+import es.uam.esalud.kineo.datos.EjercicioAsignado
+import es.uam.esalud.kineo.datos.bancoEjercicios
 import es.uam.esalud.kineo.datos.ejerciciosDePrueba
+import es.uam.esalud.kineo.datos.pacientesDePrueba
 import es.uam.esalud.kineo.ui.DashboardScreen
 import es.uam.esalud.kineo.ui.DetalleScreen
 import es.uam.esalud.kineo.ui.InicioScreen
 import es.uam.esalud.kineo.ui.LoginScreen
+import es.uam.esalud.kineo.ui.MedicoScreen
 import es.uam.esalud.kineo.ui.ModificarPasswordScreen
 import es.uam.esalud.kineo.ui.PerfilScreen
 import es.uam.esalud.kineo.ui.RegistroScreen
 import kotlinx.serialization.Serializable
 
-// Rutas de Kineo. object = pantalla sin datos; data class = pantalla con datos.
 @Serializable object RutaInicio
 @Serializable object RutaRegistro
 @Serializable object RutaLogin
@@ -31,15 +35,15 @@ import kotlinx.serialization.Serializable
 @Serializable object RutaModificarPassword
 @Serializable data class RutaDetalle(val asignacionId: String)
 
+@Serializable object RutaMedico
 @Composable
 fun NavegacionApp(sesion: SesionViewModel) {
     val navController = rememberNavController()
     val usuario by sesion.usuario.collectAsState()
     val error by sesion.error.collectAsState()
 
-    // El nombre del formulario de registro (Firebase por REST solo guarda el correo).
-    var nombre by remember { mutableStateOf<String?>(null) }
     var hechos by remember { mutableStateOf(setOf<String>()) }
+    var asignaciones by remember { mutableStateOf(ejerciciosDePrueba) }
     var rolUsuario by remember { mutableStateOf<String?>(null) }
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
@@ -55,12 +59,11 @@ fun NavegacionApp(sesion: SesionViewModel) {
 
         composable<RutaLogin> {
             // Cuando el login tiene éxito, usuario deja de ser null: ir al dashboard
-            // y borrar del historial Inicio (y con él Login) para que "volver" no regrese.
+            // y borrar del historial Inicio (y con el Login) para que "volver" no regrese.
             LaunchedEffect(usuario) {
                 if (usuario != null) {
-                    navController.navigate(RutaDashboard) {
-                        popUpTo(RutaInicio) { inclusive = true }
-                    }
+                    val destino = if (rolUsuario == "medico") RutaMedico else RutaDashboard
+                    navController.navigate(destino) { popUpTo(RutaInicio) { inclusive = true } }
                 }
             }
 
@@ -74,18 +77,16 @@ fun NavegacionApp(sesion: SesionViewModel) {
         composable<RutaRegistro> {
             LaunchedEffect(usuario) {
                 if (usuario != null) {
-                    navController.navigate(RutaDashboard) {
-                        popUpTo(RutaInicio) { inclusive = true }
-                    }
+                    val destino = if (rolUsuario == "medico") RutaMedico else RutaDashboard
+                    navController.navigate(destino) { popUpTo(RutaInicio) { inclusive = true } }
                 }
             }
 
             RegistroScreen(
                 error = error,
                 onCrearCuenta = { n, email, password, rol ->
-                    nombre = n
                     rolUsuario = rol
-                    sesion.crearCuenta(email, password)
+                    sesion.crearCuenta(email, password, n)
                 },
                 onVolver = { navController.popBackStack() }
             )
@@ -93,8 +94,8 @@ fun NavegacionApp(sesion: SesionViewModel) {
 
         composable<RutaDashboard> {
             DashboardScreen(
-                nombre = nombre ?: usuario?.email,
-                ejercicios = ejerciciosDePrueba,
+                nombre = usuario?.nombre ?: usuario?.email,
+                ejercicios = asignaciones,
                 hechos = hechos,
                 onPerfil = { navController.navigate(RutaPerfil) },
                 onEjercicio = { id -> navController.navigate(RutaDetalle(id)) }
@@ -104,7 +105,7 @@ fun NavegacionApp(sesion: SesionViewModel) {
         composable<RutaDetalle> { entrada ->
             val ruta: RutaDetalle = entrada.toRoute()
             DetalleScreen(
-                item = ejerciciosDePrueba.find { it.asignacion.id == ruta.asignacionId },
+                item = asignaciones.find { it.asignacion.id == ruta.asignacionId },
                 hecho = ruta.asignacionId in hechos,
                 onMarcarHecho = { hechos = hechos + ruta.asignacionId },
                 onBack = { navController.popBackStack() }
@@ -113,9 +114,16 @@ fun NavegacionApp(sesion: SesionViewModel) {
 
         composable<RutaPerfil> {
             PerfilScreen(
-                nombre = nombre,
+                nombre = usuario?.nombre,
                 email = usuario?.email,
                 onCambiarPassword = { navController.navigate(RutaModificarPassword) },
+                onCerrarSesion = {
+                    sesion.cerrarSesion()
+                    hechos = emptySet()
+                    navController.navigate(RutaInicio) {
+                        popUpTo(RutaInicio) { inclusive = true }
+                    }
+                },
                 onVolver = { navController.popBackStack() }
             )
         }
@@ -127,6 +135,26 @@ fun NavegacionApp(sesion: SesionViewModel) {
                 onVolver = {
                     sesion.limpiarMensajePassword()
                     navController.popBackStack()
+                }
+            )
+        }
+        composable<RutaMedico> {
+            MedicoScreen(
+                nombre = usuario?.nombre ?: usuario?.email,
+                pacientes = pacientesDePrueba,
+                banco = bancoEjercicios,
+                totalAsignados = asignaciones.size,
+                onAsignar = { _, exerciseId, ejercicio, sets, reps ->
+                    val id = (asignaciones.size + 1).toString()
+                    asignaciones = asignaciones +
+                            EjercicioAsignado(
+                                Asignacion(id, exerciseId, sets = sets, reps = reps),
+                                ejercicio
+                            )
+                },
+                onCerrarSesion = {
+                    sesion.cerrarSesion()
+                    navController.navigate(RutaInicio) { popUpTo(RutaMedico) { inclusive = true } }
                 }
             )
         }
