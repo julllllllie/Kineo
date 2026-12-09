@@ -16,7 +16,8 @@ fun PerfilScreen(
     onGuardarNombre: (String) -> Unit,
     onCambiarPassword: () -> Unit,
     onCerrarSesion: () -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onElegirProfesional: () -> Unit
 ) {
     var editando by remember { mutableStateOf(false) }
     var texto by remember { mutableStateOf(nombre ?: "") }
@@ -63,6 +64,7 @@ fun PerfilScreen(
         Text("Mi profesional", style = MaterialTheme.typography.titleMedium)
         Card(modifier = Modifier.fillMaxWidth()) {
             Text(medico, modifier = Modifier.padding(16.dp))
+            OutlinedButton(onClick = onElegirProfesional) { Text("Buscar / cambiar profesional") }
         }
 
         Button(onClick = onCambiarPassword) { Text("Modificar la contraseña") }

@@ -71,3 +71,16 @@ val consejosDePrueba = listOf(
     Consejo("Cargar una bolsa", "Hombro", "Reparte el peso entre los dos brazos y mantén la bolsa cerca del cuerpo."),
     Consejo("Sentarse y levantarse", "Rodilla", "Usa una silla con reposabrazos y empuja con los brazos para ayudarte.")
 )
+
+data class Profesional(
+    val nombre: String,
+    val especialidad: String,
+    val centro: String
+)
+
+val profesionalesDePrueba = listOf(
+    Profesional("Dra. Elena Ruiz", "Fisioterapeuta", "Hospital La Paz"),
+    Profesional("Dr. Carlos Mena", "Traumatólogo", "Hospital Ramón y Cajal"),
+    Profesional("Dra. Laura Gil", "Rehabilitación", "Clínica Universitaria"),
+    Profesional("Dr. Pablo Soto", "Fisioterapeuta", "Centro de Salud Chamberí")
+)

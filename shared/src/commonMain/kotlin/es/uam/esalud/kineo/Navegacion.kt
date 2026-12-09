@@ -29,6 +29,9 @@ import kotlinx.serialization.Serializable
 import es.uam.esalud.kineo.datos.RegistroEjercicio
 import es.uam.esalud.kineo.datos.consejosDePrueba
 import es.uam.esalud.kineo.ui.ConsejosScreen
+import es.uam.esalud.kineo.datos.Profesional
+import es.uam.esalud.kineo.datos.profesionalesDePrueba
+import es.uam.esalud.kineo.ui.ProfesionalesScreen
 
 @Serializable object RutaInicio
 @Serializable data class RutaRegistro(val medico: Boolean = false)
@@ -40,6 +43,7 @@ import es.uam.esalud.kineo.ui.ConsejosScreen
 
 @Serializable object RutaMedico
 @Serializable object RutaConsejos
+@Serializable object RutaProfesionales
 @Composable
 fun NavegacionApp(sesion: SesionViewModel) {
     val navController = rememberNavController()
@@ -47,6 +51,7 @@ fun NavegacionApp(sesion: SesionViewModel) {
     val error by sesion.error.collectAsState()
 
     var registros by remember { mutableStateOf(mapOf<String, RegistroEjercicio>()) }
+    var profesional by remember { mutableStateOf<Profesional?>(null) }
     var asignaciones by remember { mutableStateOf(ejerciciosDePrueba) }
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
@@ -135,7 +140,8 @@ fun NavegacionApp(sesion: SesionViewModel) {
             PerfilScreen(
                 nombre = usuario?.nombre,
                 email = usuario?.email,
-                medico = "Dra. Elena Ruiz · Fisioterapeuta",
+                medico = profesional?.let { "${it.nombre} · ${it.especialidad}" } ?: "Sin profesional asignado",
+                onElegirProfesional = { navController.navigate(RutaProfesionales) },
                 onGuardarNombre = { sesion.cambiarNombre(it) },
                 onCambiarPassword = { navController.navigate(RutaModificarPassword) },
                 onCerrarSesion = {
@@ -176,6 +182,14 @@ fun NavegacionApp(sesion: SesionViewModel) {
                         popUpTo(RutaInicio) { inclusive = true }
                     }
                 }
+            )
+        }
+        composable<RutaProfesionales> {
+            ProfesionalesScreen(
+                profesionales = profesionalesDePrueba,
+                seleccionado = profesional,
+                onSeleccionar = { profesional = it },
+                onVolver = { navController.popBackStack() }
             )
         }
     }
