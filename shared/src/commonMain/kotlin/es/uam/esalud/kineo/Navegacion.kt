@@ -27,6 +27,8 @@ import es.uam.esalud.kineo.ui.PerfilScreen
 import es.uam.esalud.kineo.ui.RegistroScreen
 import kotlinx.serialization.Serializable
 import es.uam.esalud.kineo.datos.RegistroEjercicio
+import es.uam.esalud.kineo.datos.consejosDePrueba
+import es.uam.esalud.kineo.ui.ConsejosScreen
 
 @Serializable object RutaInicio
 @Serializable data class RutaRegistro(val medico: Boolean = false)
@@ -37,6 +39,7 @@ import es.uam.esalud.kineo.datos.RegistroEjercicio
 @Serializable data class RutaDetalle(val asignacionId: String)
 
 @Serializable object RutaMedico
+@Serializable object RutaConsejos
 @Composable
 fun NavegacionApp(sesion: SesionViewModel) {
     val navController = rememberNavController()
@@ -101,8 +104,16 @@ fun NavegacionApp(sesion: SesionViewModel) {
                 nombre = usuario?.nombre ?: usuario?.email,
                 ejercicios = asignaciones,
                 hechos = registros.keys,
+                onConsejos = { navController.navigate(RutaConsejos) },
                 onPerfil = { navController.navigate(RutaPerfil) },
                 onEjercicio = { id -> navController.navigate(RutaDetalle(id)) }
+            )
+        }
+
+        composable<RutaConsejos> {
+            ConsejosScreen(
+                consejos = consejosDePrueba,
+                onVolver = { navController.popBackStack() }
             )
         }
 

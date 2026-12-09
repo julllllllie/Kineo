@@ -26,7 +26,8 @@ fun DashboardScreen(
     ejercicios: List<EjercicioAsignado>,
     onPerfil: () -> Unit,
     hechos: Set<String>,
-    onEjercicio: (String) -> Unit
+    onEjercicio: (String) -> Unit,
+    onConsejos: () -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Column {
@@ -49,6 +50,12 @@ fun DashboardScreen(
                 progress = { progreso / 100f },
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = onConsejos,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Consejos para la vida diaria") }
             Spacer(Modifier.height(16.dp))
 
             if (ejercicios.isEmpty()) {

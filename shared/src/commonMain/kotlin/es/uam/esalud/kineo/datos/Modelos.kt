@@ -58,3 +58,16 @@ val bancoEjercicios: List<Pair<String, Ejercicio>> = listOf(
 )
 
 val pacientesDePrueba = listOf("Ana López", "Luis Pérez")
+
+data class Consejo(
+    val titulo: String,
+    val patologia: String,
+    val texto: String
+)
+
+val consejosDePrueba = listOf(
+    Consejo("Subir escaleras", "Rodilla", "Sube con la pierna sana primero y baja con la operada. Apóyate en la barandilla."),
+    Consejo("Levantarse de la cama", "Espalda", "Gira de lado, baja las piernas y empújate con los brazos. Evita incorporarte de golpe."),
+    Consejo("Cargar una bolsa", "Hombro", "Reparte el peso entre los dos brazos y mantén la bolsa cerca del cuerpo."),
+    Consejo("Sentarse y levantarse", "Rodilla", "Usa una silla con reposabrazos y empuja con los brazos para ayudarte.")
+)
