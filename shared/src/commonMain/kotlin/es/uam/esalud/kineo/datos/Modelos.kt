@@ -23,6 +23,12 @@ data class EjercicioAsignado(
     val ejercicio: Ejercicio
 )
 
+data class RegistroEjercicio(
+    val asignacionId: String,
+    val dolor: Int,
+    val comentario: String
+)
+
 val ejerciciosDePrueba = listOf(
     EjercicioAsignado(
         Asignacion("1", exerciseId = "e1", sets = 3, reps = 10, notes = "Sin dolor"),

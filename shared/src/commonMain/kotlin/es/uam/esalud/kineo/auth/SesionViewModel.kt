@@ -49,6 +49,16 @@ class SesionViewModel(
         }
     }
 
+    fun cambiarNombre(nuevo: String) {
+        val actual = _usuario.value ?: return
+        viewModelScope.launch {
+            _cargando.value = true
+            servicio.guardarNombre(actual.idToken, "$nuevo|${actual.rol}")
+            _usuario.value = actual.copy(nombre = nuevo)
+            _cargando.value = false
+        }
+    }
+
     fun cambiarPassword(actual: String, nueva: String) {
         val email = _usuario.value?.email ?: return
         viewModelScope.launch {

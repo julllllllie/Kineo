@@ -26,6 +26,7 @@ import es.uam.esalud.kineo.ui.ModificarPasswordScreen
 import es.uam.esalud.kineo.ui.PerfilScreen
 import es.uam.esalud.kineo.ui.RegistroScreen
 import kotlinx.serialization.Serializable
+import es.uam.esalud.kineo.datos.RegistroEjercicio
 
 @Serializable object RutaInicio
 @Serializable data class RutaRegistro(val medico: Boolean = false)
@@ -42,7 +43,7 @@ fun NavegacionApp(sesion: SesionViewModel) {
     val usuario by sesion.usuario.collectAsState()
     val error by sesion.error.collectAsState()
 
-    var hechos by remember { mutableStateOf(setOf<String>()) }
+    var registros by remember { mutableStateOf(mapOf<String, RegistroEjercicio>()) }
     var asignaciones by remember { mutableStateOf(ejerciciosDePrueba) }
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
@@ -99,7 +100,7 @@ fun NavegacionApp(sesion: SesionViewModel) {
             DashboardScreen(
                 nombre = usuario?.nombre ?: usuario?.email,
                 ejercicios = asignaciones,
-                hechos = hechos,
+                hechos = registros.keys,
                 onPerfil = { navController.navigate(RutaPerfil) },
                 onEjercicio = { id -> navController.navigate(RutaDetalle(id)) }
             )
@@ -109,8 +110,12 @@ fun NavegacionApp(sesion: SesionViewModel) {
             val ruta: RutaDetalle = entrada.toRoute()
             DetalleScreen(
                 item = asignaciones.find { it.asignacion.id == ruta.asignacionId },
-                hecho = ruta.asignacionId in hechos,
-                onMarcarHecho = { hechos = hechos + ruta.asignacionId },
+                hecho = ruta.asignacionId in registros,
+                registro = registros[ruta.asignacionId],
+                onMarcarHecho = { dolor, comentario ->
+                    registros = registros + (ruta.asignacionId to
+                            RegistroEjercicio(ruta.asignacionId, dolor, comentario))
+                },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -119,10 +124,12 @@ fun NavegacionApp(sesion: SesionViewModel) {
             PerfilScreen(
                 nombre = usuario?.nombre,
                 email = usuario?.email,
+                medico = "Dra. Elena Ruiz · Fisioterapeuta",
+                onGuardarNombre = { sesion.cambiarNombre(it) },
                 onCambiarPassword = { navController.navigate(RutaModificarPassword) },
                 onCerrarSesion = {
                     sesion.cerrarSesion()
-                    hechos = emptySet()
+                    registros = emptyMap()
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
                     }

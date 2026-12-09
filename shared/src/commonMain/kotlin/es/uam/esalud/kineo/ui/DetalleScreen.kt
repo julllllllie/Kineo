@@ -22,13 +22,16 @@ import androidx.compose.ui.unit.dp
 import es.uam.esalud.kineo.datos.EjercicioAsignado
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalUriHandler
+import es.uam.esalud.kineo.datos.RegistroEjercicio
 
 @Composable
 fun DetalleScreen(
     item: EjercicioAsignado?,
     hecho: Boolean,
-    onMarcarHecho: () -> Unit,
+    registro: RegistroEjercicio?,
+    onMarcarHecho: (dolor: Int, comentario: String) -> Unit,
     onBack: () -> Unit
 ) {
     Column(
@@ -42,7 +45,7 @@ fun DetalleScreen(
         if (item == null) {
             Text("Ejercicio no encontrado.")
         } else {
-            DetalleContenido(item, hecho, onMarcarHecho)
+            DetalleContenido(item, hecho, registro, onMarcarHecho)
         }
     }
 }
@@ -51,8 +54,10 @@ fun DetalleScreen(
 private fun DetalleContenido(
     item: EjercicioAsignado,
     hecho: Boolean,
-    onMarcarHecho: () -> Unit
+    registro: RegistroEjercicio?,
+    onMarcarHecho: (Int, String) -> Unit
 ) {
+    var mostrarDialogo by remember { mutableStateOf(false) }
     val ej = item.ejercicio
     val asig = item.asignacion
 
@@ -107,10 +112,27 @@ private fun DetalleContenido(
 
     Spacer(Modifier.height(24.dp))
     Button(
-        onClick = onMarcarHecho,
+        onClick = { mostrarDialogo = true },
         enabled = !hecho,
         modifier = Modifier.fillMaxWidth().height(56.dp)
     ) {
         Text(if (hecho) "Ejercicio hecho ✓" else "Marcar como hecho")
+    }
+
+    if (registro != null) {
+        Spacer(Modifier.height(16.dp))
+        Text("Diario", style = MaterialTheme.typography.titleMedium)
+        Text("Dolor: ${registro.dolor} / 10")
+        if (registro.comentario.isNotBlank()) Text("Comentario: ${registro.comentario}")
+    }
+
+    if (mostrarDialogo) {
+        DialogoDolor(
+            onGuardar = { dolor, comentario ->
+                onMarcarHecho(dolor, comentario)
+                mostrarDialogo = false
+            },
+            onCancelar = { mostrarDialogo = false }
+        )
     }
 }
