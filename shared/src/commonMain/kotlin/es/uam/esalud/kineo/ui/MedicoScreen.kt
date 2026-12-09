@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import es.uam.esalud.kineo.datos.Ejercicio
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicoScreen(
     nombre: String?,
@@ -25,7 +26,10 @@ fun MedicoScreen(
     var mensaje by remember { mutableStateOf<String?>(null) }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Panel del profesional", style = MaterialTheme.typography.headlineMedium)
@@ -33,7 +37,11 @@ fun MedicoScreen(
 
         Text("Paciente", style = MaterialTheme.typography.titleMedium)
         pacientes.forEach { p ->
-            FilterChip(selected = p == paciente, onClick = { paciente = p }, label = { Text(p) })
+            FilterChip(
+                selected = p == paciente,
+                onClick = { paciente = p },
+                label = { Text(p) }
+            )
         }
 
         Text("Ejercicio", style = MaterialTheme.typography.titleMedium)
@@ -45,12 +53,28 @@ fun MedicoScreen(
             )
         }
 
-        OutlinedTextField(sets, { sets = it }, label = { Text("Series") }, singleLine = true)
-        OutlinedTextField(reps, { reps = it }, label = { Text("Repeticiones") }, singleLine = true)
+        OutlinedTextField(
+            value = sets,
+            onValueChange = { sets = it },
+            label = { Text("Series") },
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = reps,
+            onValueChange = { reps = it },
+            label = { Text("Repeticiones") },
+            singleLine = true
+        )
 
         Button(
             onClick = {
-                onAsignar(paciente, elegido.first, elegido.second, sets.toIntOrNull() ?: 1, reps.toIntOrNull() ?: 1)
+                onAsignar(
+                    paciente,
+                    elegido.first,
+                    elegido.second,
+                    sets.toIntOrNull() ?: 1,
+                    reps.toIntOrNull() ?: 1
+                )
                 mensaje = "Asignado: ${elegido.second.title} a $paciente"
             },
             modifier = Modifier.fillMaxWidth().height(56.dp)
@@ -59,6 +83,6 @@ fun MedicoScreen(
         mensaje?.let { Text(it) }
         Text("Ejercicios asignados en total: $totalAsignados")
 
-        TextButton(onClick = onCerrarSesion) { Text("Cerrar sesión") }
+        OutlinedButton(onClick = onCerrarSesion) { Text("Cerrar sesión") }
     }
 }

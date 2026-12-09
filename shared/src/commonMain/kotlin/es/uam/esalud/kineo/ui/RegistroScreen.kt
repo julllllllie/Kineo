@@ -18,15 +18,16 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun RegistroScreen(
+    medicoInicial: Boolean = false,
     error: String?,
     onCrearCuenta: (String, String, String, String) -> Unit,
-    esMedico: Boolean = false,
     onVolver: () -> Unit
 ) {
 
     var nombre by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var esMedico by remember { mutableStateOf(medicoInicial) }
 
     Column(
         modifier = Modifier

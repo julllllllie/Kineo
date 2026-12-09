@@ -28,7 +28,7 @@ import es.uam.esalud.kineo.ui.RegistroScreen
 import kotlinx.serialization.Serializable
 
 @Serializable object RutaInicio
-@Serializable object RutaRegistro
+@Serializable data class RutaRegistro(val medico: Boolean = false)
 @Serializable object RutaLogin
 @Serializable object RutaDashboard
 @Serializable object RutaPerfil
@@ -44,26 +44,25 @@ fun NavegacionApp(sesion: SesionViewModel) {
 
     var hechos by remember { mutableStateOf(setOf<String>()) }
     var asignaciones by remember { mutableStateOf(ejerciciosDePrueba) }
-    var rolUsuario by remember { mutableStateOf<String?>(null) }
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
     NavHost(navController = navController, startDestination = RutaInicio) {
 
         composable<RutaInicio> {
             InicioScreen(
-                onRegistro = { navController.navigate(RutaRegistro) },
+                onRegistro = { navController.navigate(RutaRegistro(medico = false)) },
                 onLogin = { navController.navigate(RutaLogin) },
-                onRegistroMedico = { navController.navigate(RutaRegistro) } // v2: flujo propio
+                onRegistroMedico = { navController.navigate(RutaRegistro(medico = true)) }
             )
         }
 
         composable<RutaLogin> {
-            // Cuando el login tiene éxito, usuario deja de ser null: ir al dashboard
-            // y borrar del historial Inicio (y con el Login) para que "volver" no regrese.
             LaunchedEffect(usuario) {
                 if (usuario != null) {
-                    val destino = if (rolUsuario == "medico") RutaMedico else RutaDashboard
-                    navController.navigate(destino) { popUpTo(RutaInicio) { inclusive = true } }
+                    val destino = if (usuario?.rol == "medico") RutaMedico else RutaDashboard
+                    navController.navigate(destino) {
+                        popUpTo(RutaInicio) { inclusive = true }
+                    }
                 }
             }
 
@@ -74,19 +73,23 @@ fun NavegacionApp(sesion: SesionViewModel) {
             )
         }
 
-        composable<RutaRegistro> {
+        composable<RutaRegistro> { entrada ->
+            val ruta: RutaRegistro = entrada.toRoute()
+
             LaunchedEffect(usuario) {
                 if (usuario != null) {
-                    val destino = if (rolUsuario == "medico") RutaMedico else RutaDashboard
-                    navController.navigate(destino) { popUpTo(RutaInicio) { inclusive = true } }
+                    val destino = if (usuario?.rol == "medico") RutaMedico else RutaDashboard
+                    navController.navigate(destino) {
+                        popUpTo(RutaInicio) { inclusive = true }
+                    }
                 }
             }
 
             RegistroScreen(
+                medicoInicial = ruta.medico,
                 error = error,
                 onCrearCuenta = { n, email, password, rol ->
-                    rolUsuario = rol
-                    sesion.crearCuenta(email, password, n)
+                    sesion.crearCuenta(email, password, n, rol)
                 },
                 onVolver = { navController.popBackStack() }
             )
@@ -147,14 +150,13 @@ fun NavegacionApp(sesion: SesionViewModel) {
                 onAsignar = { _, exerciseId, ejercicio, sets, reps ->
                     val id = (asignaciones.size + 1).toString()
                     asignaciones = asignaciones +
-                            EjercicioAsignado(
-                                Asignacion(id, exerciseId, sets = sets, reps = reps),
-                                ejercicio
-                            )
+                            EjercicioAsignado(Asignacion(id, exerciseId, sets = sets, reps = reps), ejercicio)
                 },
                 onCerrarSesion = {
                     sesion.cerrarSesion()
-                    navController.navigate(RutaInicio) { popUpTo(RutaMedico) { inclusive = true } }
+                    navController.navigate(RutaInicio) {
+                        popUpTo(RutaInicio) { inclusive = true }
+                    }
                 }
             )
         }

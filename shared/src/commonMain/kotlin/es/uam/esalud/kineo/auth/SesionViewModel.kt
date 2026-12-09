@@ -34,15 +34,15 @@ class SesionViewModel(
     fun iniciarSesion(email: String, password: String) =
         ejecutar { servicio.iniciarSesion(email, password) }
 
-    fun crearCuenta(email: String, password: String, nombre: String) {
+    fun crearCuenta(email: String, password: String, nombre: String, rol: String) {
         viewModelScope.launch {
             _cargando.value = true
             _error.value = null
             val resultado = servicio.crearCuenta(email, password)
             val usuario = resultado.usuario
             if (usuario != null) {
-                servicio.guardarNombre(usuario.idToken, nombre)
-                _usuario.value = usuario.copy(nombre = nombre)
+                servicio.guardarNombre(usuario.idToken, "$nombre|$rol")
+                _usuario.value = usuario.copy(nombre = nombre, rol = rol)
             }
             _error.value = resultado.error?.let { traducirError(it) }
             _cargando.value = false

@@ -23,7 +23,8 @@ data class Usuario(
     val uid: String,
     val email: String,
     val idToken: String = "",
-    val nombre: String? = null
+    val nombre: String? = null,
+    val rol: String = "paciente"
 )
 
 /**
@@ -68,11 +69,8 @@ class ServicioAuth(private val apiKey: String) {
     /** Comprueba el correo y la contraseña de una cuenta existente. */
     suspend fun iniciarSesion(email: String, password: String): ResultadoAuth =
         llamar("accounts:signInWithPassword", email, password)
-    /**
-     * Cambia la contraseña. Devuelve null si ha ido bien, o el código de error.
-     * Primero comprueba la contraseña actual iniciando sesión (así también
-     * obtiene un idToken reciente), y luego llama a accounts:update.
-     */
+
+    /** Guarda en Firebase el nombre (y el rol) del usuario, como displayName. */
     suspend fun guardarNombre(idToken: String, nombre: String) {
         val url = "https://identitytoolkit.googleapis.com/v1/accounts:update?key=$apiKey"
         try {
@@ -119,8 +117,15 @@ class ServicioAuth(private val apiKey: String) {
 
             if (respuesta.status.isSuccess()) {
                 val datos: RespuestaCorrecta = respuesta.body()
+                val partes = (datos.displayName ?: "").split("|")
                 ResultadoAuth(
-                    usuario = Usuario(uid = datos.localId, email = datos.email, idToken = datos.idToken, nombre = datos.displayName)
+                    usuario = Usuario(
+                        uid = datos.localId,
+                        email = datos.email,
+                        idToken = datos.idToken,
+                        nombre = partes.getOrNull(0)?.ifBlank { null },
+                        rol = partes.getOrNull(1) ?: "paciente"
+                    )
                 )
             } else {
                 // Firebase a veces añade una explicación tras el código:
