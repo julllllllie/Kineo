@@ -29,36 +29,6 @@ data class RegistroEjercicio(
     val comentario: String
 )
 
-val ejerciciosDePrueba = listOf(
-    EjercicioAsignado(
-        Asignacion("1", exerciseId = "e1", sets = 3, reps = 10, notes = "Sin dolor"),
-        Ejercicio(
-            "Elevación de rodilla",
-            "Levanta la rodilla despacio.",
-            "Rodilla",
-            "rodilla1",
-            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-        )
-    ),
-    EjercicioAsignado(
-        Asignacion("2", exerciseId = "e2", sets = 2, reps = 15, time = 30),
-        Ejercicio(
-            "Rotación de hombro",
-            "Gira el hombro en círculos.",
-            "Hombro",
-            "hombro1",
-            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-        )
-    )
-)
-
-val bancoEjercicios: List<Pair<String, Ejercicio>> = listOf(
-    "e1" to ejerciciosDePrueba[0].ejercicio,
-    "e2" to ejerciciosDePrueba[1].ejercicio
-)
-
-val pacientesDePrueba = listOf("Ana López", "Luis Pérez")
-
 data class Consejo(
     val titulo: String,
     val patologia: String,
@@ -79,11 +49,5 @@ data class Profesional(
     val uid: String = ""
 )
 
-val profesionalesDePrueba = listOf(
-    Profesional("Dra. Elena Ruiz", "Fisioterapeuta", "Hospital La Paz"),
-    Profesional("Dr. Carlos Mena", "Traumatólogo", "Hospital Ramón y Cajal"),
-    Profesional("Dra. Laura Gil", "Rehabilitación", "Clínica Universitaria"),
-    Profesional("Dr. Pablo Soto", "Fisioterapeuta", "Centro de Salud Chamberí")
-)
 
 data class Paciente(val uid: String, val nombre: String)
