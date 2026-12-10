@@ -39,7 +39,7 @@ fun EsqueletoPantalla(titulo: String, content: @Composable ColumnScope.() -> Uni
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         Text(titulo, style = MaterialTheme.typography.headlineMedium)
         content()
@@ -62,7 +62,7 @@ fun InicioScreen(onRegistro: () -> Unit, onLogin: () -> Unit, onRegistroMedico: 
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.65f))
+                        listOf(Color(0xFF8E1B00).copy(alpha = 0.35f), Color(0xFF3E0A00).copy(alpha = 0.85f))
                     )
                 )
         )

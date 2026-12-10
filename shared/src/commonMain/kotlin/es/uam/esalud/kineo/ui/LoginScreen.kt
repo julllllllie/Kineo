@@ -52,10 +52,11 @@ fun LoginScreen(
         BotonGrande(
             texto = "Aceptar",
             onClick = { onAceptar(email.trim(), password) },
-            enabled = email.isNotBlank() && password.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
+            enabled = email.isNotBlank() && password.isNotBlank()
         )
 
-        BotonGrande(texto = "Volver",onClick = onVolver, modifier = Modifier.fillMaxWidth())
+        TextButton(onClick = onVolver, modifier = Modifier.fillMaxWidth()) {
+            Text("Volver")
+        }
     }
 }

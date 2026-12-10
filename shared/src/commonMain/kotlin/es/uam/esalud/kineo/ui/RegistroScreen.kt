@@ -69,13 +69,11 @@ fun RegistroScreen(
             Text(error, color = MaterialTheme.colorScheme.error)
         }
 
-        Button(
+        BotonGrande(
+            texto = "Crear cuenta",
             onClick = { onCrearCuenta(nombre.trim(), email.trim(), password, if (esMedico) "medico" else "paciente") },
-            enabled = nombre.isNotBlank() && email.isNotBlank() && password.length >= 6,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Crear cuenta")
-        }
+            enabled = nombre.isNotBlank() && email.isNotBlank() && password.length >= 6
+        )
 
         Button(
             onClick = onVolver,
