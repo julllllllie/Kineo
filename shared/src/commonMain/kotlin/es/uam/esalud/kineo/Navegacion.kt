@@ -18,7 +18,7 @@ import es.uam.esalud.kineo.datos.EjercicioAsignado
 import es.uam.esalud.kineo.datos.Paciente
 import es.uam.esalud.kineo.datos.Profesional
 import es.uam.esalud.kineo.datos.RegistroEjercicio
-import es.uam.esalud.kineo.datos.bancoEjercicios
+import es.uam.esalud.kineo.datos.*
 import es.uam.esalud.kineo.datos.consejosDePrueba
 import es.uam.esalud.kineo.ui.ConsejosScreen
 import es.uam.esalud.kineo.ui.DashboardScreen
@@ -60,7 +60,7 @@ fun NavegacionApp(
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
     var registros by remember { mutableStateOf(mapOf<String, RegistroEjercicio>()) }
-    var banco by remember { mutableStateOf(bancoEjercicios) }
+    var banco by remember { mutableStateOf<List<Pair<String, Ejercicio>>>(emptyList()) }
     var asignaciones by remember { mutableStateOf<List<EjercicioAsignado>>(emptyList()) }
     var pacientes by remember { mutableStateOf<List<Paciente>>(emptyList()) }
     var asignadosSesion by remember { mutableStateOf(0) }
