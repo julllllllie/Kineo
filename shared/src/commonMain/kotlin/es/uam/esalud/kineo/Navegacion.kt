@@ -14,11 +14,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import es.uam.esalud.kineo.auth.ServicioFirestore
 import es.uam.esalud.kineo.auth.SesionViewModel
+import es.uam.esalud.kineo.datos.Ejercicio
 import es.uam.esalud.kineo.datos.EjercicioAsignado
 import es.uam.esalud.kineo.datos.Paciente
 import es.uam.esalud.kineo.datos.Profesional
 import es.uam.esalud.kineo.datos.RegistroEjercicio
-import es.uam.esalud.kineo.datos.bancoEjercicios
 import es.uam.esalud.kineo.datos.consejosDePrueba
 import es.uam.esalud.kineo.ui.ConsejosScreen
 import es.uam.esalud.kineo.ui.DashboardScreen
@@ -32,6 +32,7 @@ import es.uam.esalud.kineo.ui.ProfesionalesScreen
 import es.uam.esalud.kineo.ui.Recordatorio
 import es.uam.esalud.kineo.ui.RegistroScreen
 import es.uam.esalud.kineo.ui.DiarioPacienteScreen
+import es.uam.esalud.kineo.ui.GrabadorVideo
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -51,7 +52,8 @@ import kotlinx.serialization.Serializable
 fun NavegacionApp(
     sesion: SesionViewModel,
     recordatorio: Recordatorio,
-    firestore: ServicioFirestore
+    firestore: ServicioFirestore,
+    grabadorVideo: GrabadorVideo
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -60,7 +62,7 @@ fun NavegacionApp(
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
     var registros by remember { mutableStateOf(mapOf<String, RegistroEjercicio>()) }
-    var banco by remember { mutableStateOf(bancoEjercicios) }
+    var banco by remember { mutableStateOf<List<Pair<String, Ejercicio>>>(emptyList()) }
     var asignaciones by remember { mutableStateOf<List<EjercicioAsignado>>(emptyList()) }
     var pacientes by remember { mutableStateOf<List<Paciente>>(emptyList()) }
     var asignadosSesion by remember { mutableStateOf(0) }
@@ -74,7 +76,7 @@ fun NavegacionApp(
     LaunchedEffect(usuario?.uid, usuario?.nombre) {
         val u = usuario
         if (u != null) {
-            firestore.guardarPerfil(u.uid, u.idToken, u.nombre ?: u.email, u.rol)
+            firestore.guardarPerfil(u.uid, u.idToken, u.nombre ?: u.email, u.rol, u.email)
         }
     }
 
@@ -194,6 +196,16 @@ fun NavegacionApp(
                     usuario?.let { u ->
                         scope.launch { firestore.guardarRegistro(u.uid, u.idToken, nuevo) }
                     }
+                },
+                videoDisponible = grabadorVideo.disponible,
+                onGrabarVideo = {
+                    val titulo = asignaciones
+                        .find { it.asignacion.id == ruta.asignacionId }?.ejercicio?.title ?: "ejercicio"
+                    grabadorVideo.grabarYEnviar(
+                        ejercicio = titulo,
+                        destinatario = profesional?.email ?: "",
+                        paciente = usuario?.nombre ?: usuario?.email ?: ""
+                    )
                 },
                 onBack = { navController.popBackStack() }
             )
