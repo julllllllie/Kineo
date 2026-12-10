@@ -31,6 +31,7 @@ import es.uam.esalud.kineo.ui.PerfilScreen
 import es.uam.esalud.kineo.ui.ProfesionalesScreen
 import es.uam.esalud.kineo.ui.Recordatorio
 import es.uam.esalud.kineo.ui.RegistroScreen
+import es.uam.esalud.kineo.ui.DiarioPacienteScreen
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -45,6 +46,7 @@ import kotlinx.serialization.Serializable
 @Serializable object RutaConsejos
 @Serializable object RutaProfesionales
 
+@Serializable object RutaDiario
 @Composable
 fun NavegacionApp(
     sesion: SesionViewModel,
@@ -64,6 +66,9 @@ fun NavegacionApp(
     var asignadosSesion by remember { mutableStateOf(0) }
     var profesional by remember { mutableStateOf<Profesional?>(null) }
     var profesionales by remember { mutableStateOf<List<Profesional>>(emptyList()) }
+    var diario by remember {
+        mutableStateOf<Pair<String, List<Pair<String, RegistroEjercicio>>>?>(null)
+    }
 
     // Guarda nombre y rol como campos reales en users/{uid}
     LaunchedEffect(usuario?.uid, usuario?.nombre) {
@@ -249,12 +254,26 @@ fun NavegacionApp(
                         }
                     }
                 },
+                onVerDiario = { p ->
+                    val u = usuario
+                    if (u != null) scope.launch {
+                        val asign = firestore.cargarAsignaciones(p.uid, u.idToken)
+                        val regs = firestore.cargarRegistros(p.uid, u.idToken)
+                        val mapa = banco.toMap()
+                        val lista = asign.mapNotNull { a ->
+                            regs[a.id]?.let { r -> (mapa[a.exerciseId]?.title ?: a.exerciseId) to r }
+                        }
+                        diario = p.nombre to lista
+                        navController.navigate(RutaDiario)
+                    }
+                },
                 onCerrarSesion = {
                     sesion.cerrarSesion()
                     asignaciones = emptyList()
                     registros = emptyMap()
                     pacientes = emptyList()
                     asignadosSesion = 0
+                    diario = null
                     recordatorio.cancelar()
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
@@ -274,6 +293,13 @@ fun NavegacionApp(
                         scope.launch { firestore.guardarMedico(u.uid, u.idToken, p.uid) }
                     }
                 },
+                onVolver = { navController.popBackStack() }
+            )
+        }
+        composable<RutaDiario> {
+            DiarioPacienteScreen(
+                paciente = diario?.first ?: "",
+                entradas = diario?.second ?: emptyList(),
                 onVolver = { navController.popBackStack() }
             )
         }

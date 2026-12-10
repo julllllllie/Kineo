@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import es.uam.esalud.kineo.datos.Ejercicio
@@ -16,6 +17,7 @@ fun MedicoScreen(
     pacientes: List<Paciente>,
     banco: List<Pair<String, Ejercicio>>,
     totalAsignados: Int,
+    onVerDiario: (Paciente) -> Unit,
     onAsignar: (paciente: Paciente, exerciseId: String, ejercicio: Ejercicio, sets: Int, reps: Int) -> Unit,
     onCerrarSesion: () -> Unit
 ) {
@@ -40,11 +42,15 @@ fun MedicoScreen(
             Text("Ningún paciente te ha elegido todavía como profesional.")
         }
         pacientes.forEach { p ->
-            FilterChip(
-                selected = p.uid == paciente?.uid,
-                onClick = { paciente = p },
-                label = { Text(p.nombre) }
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = p.uid == paciente?.uid,
+                    onClick = { paciente = p },
+                    label = { Text(p.nombre) }
+                )
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = { onVerDiario(p) }) { Text("Ver diario") }
+            }
         }
 
         Text("Ejercicio", style = MaterialTheme.typography.titleMedium)
