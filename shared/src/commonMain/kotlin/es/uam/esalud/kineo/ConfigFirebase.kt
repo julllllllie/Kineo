@@ -13,3 +13,4 @@ package es.uam.esalud.kineo
  * permite hacer con ella.
  */
 const val FIREBASE_API_KEY = "AIzaSyDtDVRgEphSmGgEnBTRsgF7o5yeloG9Gvk"
+const val FIREBASE_PROJECT_ID = "kineo-2026"

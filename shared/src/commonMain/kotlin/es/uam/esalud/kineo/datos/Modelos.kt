@@ -74,8 +74,9 @@ val consejosDePrueba = listOf(
 
 data class Profesional(
     val nombre: String,
-    val especialidad: String,
-    val centro: String
+    val especialidad: String = "Profesional sanitario",
+    val centro: String = "",
+    val uid: String = ""
 )
 
 val profesionalesDePrueba = listOf(
@@ -84,3 +85,5 @@ val profesionalesDePrueba = listOf(
     Profesional("Dra. Laura Gil", "Rehabilitación", "Clínica Universitaria"),
     Profesional("Dr. Pablo Soto", "Fisioterapeuta", "Centro de Salud Chamberí")
 )
+
+data class Paciente(val uid: String, val nombre: String)

@@ -6,17 +6,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import es.uam.esalud.kineo.auth.ServicioFirestore
 import es.uam.esalud.kineo.auth.SesionViewModel
-import es.uam.esalud.kineo.datos.Asignacion
 import es.uam.esalud.kineo.datos.EjercicioAsignado
+import es.uam.esalud.kineo.datos.Paciente
+import es.uam.esalud.kineo.datos.Profesional
+import es.uam.esalud.kineo.datos.RegistroEjercicio
 import es.uam.esalud.kineo.datos.bancoEjercicios
-import es.uam.esalud.kineo.datos.ejerciciosDePrueba
-import es.uam.esalud.kineo.datos.pacientesDePrueba
+import es.uam.esalud.kineo.datos.consejosDePrueba
+import es.uam.esalud.kineo.ui.ConsejosScreen
 import es.uam.esalud.kineo.ui.DashboardScreen
 import es.uam.esalud.kineo.ui.DetalleScreen
 import es.uam.esalud.kineo.ui.InicioScreen
@@ -24,15 +28,11 @@ import es.uam.esalud.kineo.ui.LoginScreen
 import es.uam.esalud.kineo.ui.MedicoScreen
 import es.uam.esalud.kineo.ui.ModificarPasswordScreen
 import es.uam.esalud.kineo.ui.PerfilScreen
-import es.uam.esalud.kineo.ui.RegistroScreen
-import kotlinx.serialization.Serializable
-import es.uam.esalud.kineo.datos.RegistroEjercicio
-import es.uam.esalud.kineo.datos.consejosDePrueba
-import es.uam.esalud.kineo.ui.ConsejosScreen
-import es.uam.esalud.kineo.datos.Profesional
-import es.uam.esalud.kineo.datos.profesionalesDePrueba
 import es.uam.esalud.kineo.ui.ProfesionalesScreen
 import es.uam.esalud.kineo.ui.Recordatorio
+import es.uam.esalud.kineo.ui.RegistroScreen
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 @Serializable object RutaInicio
 @Serializable data class RutaRegistro(val medico: Boolean = false)
@@ -41,24 +41,56 @@ import es.uam.esalud.kineo.ui.Recordatorio
 @Serializable object RutaPerfil
 @Serializable object RutaModificarPassword
 @Serializable data class RutaDetalle(val asignacionId: String)
-
 @Serializable object RutaMedico
 @Serializable object RutaConsejos
 @Serializable object RutaProfesionales
+
 @Composable
-fun NavegacionApp(sesion: SesionViewModel, recordatorio: Recordatorio) {
+fun NavegacionApp(
+    sesion: SesionViewModel,
+    recordatorio: Recordatorio,
+    firestore: ServicioFirestore
+) {
     val navController = rememberNavController()
+    val scope = rememberCoroutineScope()
     val usuario by sesion.usuario.collectAsState()
     val error by sesion.error.collectAsState()
-
-
-    var registros by remember { mutableStateOf(mapOf<String, RegistroEjercicio>()) }
-    var profesional by remember { mutableStateOf<Profesional?>(null) }
-    var asignaciones by remember { mutableStateOf(ejerciciosDePrueba) }
     val mensajePassword by sesion.mensajePassword.collectAsState()
 
+    var registros by remember { mutableStateOf(mapOf<String, RegistroEjercicio>()) }
+    var banco by remember { mutableStateOf(bancoEjercicios) }
+    var asignaciones by remember { mutableStateOf<List<EjercicioAsignado>>(emptyList()) }
+    var pacientes by remember { mutableStateOf<List<Paciente>>(emptyList()) }
+    var asignadosSesion by remember { mutableStateOf(0) }
+    var profesional by remember { mutableStateOf<Profesional?>(null) }
+    var profesionales by remember { mutableStateOf<List<Profesional>>(emptyList()) }
 
-// Si ya has hecho todos los ejercicios, no hace falta avisar
+    // Guarda nombre y rol como campos reales en users/{uid}
+    LaunchedEffect(usuario?.uid, usuario?.nombre) {
+        val u = usuario
+        if (u != null) {
+            firestore.guardarPerfil(u.uid, u.idToken, u.nombre ?: u.email, u.rol)
+        }
+    }
+
+    // Carga catálogo, diario, médicos y el médico que el paciente tenía elegido
+    LaunchedEffect(usuario?.uid) {
+        val u = usuario
+        if (u != null) {
+            val nube = firestore.cargarEjercicios(u.idToken)
+            if (nube.isNotEmpty()) banco = nube
+            registros = firestore.cargarRegistros(u.uid, u.idToken)
+
+            val lista = firestore.cargarProfesionales(u.idToken)
+            profesionales = lista
+            if (u.rol == "paciente") {
+                val id = firestore.cargarMedicoId(u.uid, u.idToken)
+                profesional = lista.find { it.uid == id }
+            }
+        }
+    }
+
+    // Si ya has hecho todos los ejercicios, no hace falta avisar
     LaunchedEffect(registros.size, asignaciones.size) {
         if (asignaciones.isNotEmpty() && registros.size >= asignaciones.size) {
             recordatorio.cancelar()
@@ -115,6 +147,16 @@ fun NavegacionApp(sesion: SesionViewModel, recordatorio: Recordatorio) {
         }
 
         composable<RutaDashboard> {
+            // Recarga las asignaciones cada vez que se entra al dashboard
+            LaunchedEffect(banco, usuario?.uid) {
+                val u = usuario
+                if (u != null) {
+                    val mapa = banco.toMap()
+                    asignaciones = firestore.cargarAsignaciones(u.uid, u.idToken)
+                        .mapNotNull { a -> mapa[a.exerciseId]?.let { EjercicioAsignado(a, it) } }
+                }
+            }
+
             DashboardScreen(
                 nombre = usuario?.nombre ?: usuario?.email,
                 ejercicios = asignaciones,
@@ -142,8 +184,11 @@ fun NavegacionApp(sesion: SesionViewModel, recordatorio: Recordatorio) {
                 hecho = ruta.asignacionId in registros,
                 registro = registros[ruta.asignacionId],
                 onMarcarHecho = { dolor, comentario ->
-                    registros = registros + (ruta.asignacionId to
-                            RegistroEjercicio(ruta.asignacionId, dolor, comentario))
+                    val nuevo = RegistroEjercicio(ruta.asignacionId, dolor, comentario)
+                    registros = registros + (ruta.asignacionId to nuevo)
+                    usuario?.let { u ->
+                        scope.launch { firestore.guardarRegistro(u.uid, u.idToken, nuevo) }
+                    }
                 },
                 onBack = { navController.popBackStack() }
             )
@@ -153,17 +198,21 @@ fun NavegacionApp(sesion: SesionViewModel, recordatorio: Recordatorio) {
             PerfilScreen(
                 nombre = usuario?.nombre,
                 email = usuario?.email,
-                medico = profesional?.let { "${it.nombre} · ${it.especialidad}" } ?: "Sin profesional asignado",
+                medico = profesional?.let { "${it.nombre} · ${it.especialidad}" }
+                    ?: "Sin profesional asignado",
                 onElegirProfesional = { navController.navigate(RutaProfesionales) },
                 onGuardarNombre = { sesion.cambiarNombre(it) },
                 onCambiarPassword = { navController.navigate(RutaModificarPassword) },
                 onCerrarSesion = {
                     sesion.cerrarSesion()
                     registros = emptyMap()
+                    asignaciones = emptyList()
+                    profesional = null
+                    profesionales = emptyList()
+                    recordatorio.cancelar()
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
                     }
-                    recordatorio.cancelar()
                 },
                 onVolver = { navController.popBackStack() }
             )
@@ -179,31 +228,52 @@ fun NavegacionApp(sesion: SesionViewModel, recordatorio: Recordatorio) {
                 }
             )
         }
+
         composable<RutaMedico> {
+            // Cada vez que se entra, recarga SOLO los pacientes que le han elegido
+            LaunchedEffect(usuario?.uid) {
+                val u = usuario
+                if (u != null) pacientes = firestore.cargarPacientes(u.idToken, u.uid)
+            }
+
             MedicoScreen(
                 nombre = usuario?.nombre ?: usuario?.email,
-                pacientes = pacientesDePrueba,
-                banco = bancoEjercicios,
-                totalAsignados = asignaciones.size,
-                onAsignar = { _, exerciseId, ejercicio, sets, reps ->
-                    val id = (asignaciones.size + 1).toString()
-                    asignaciones = asignaciones +
-                            EjercicioAsignado(Asignacion(id, exerciseId, sets = sets, reps = reps), ejercicio)
+                pacientes = pacientes,
+                banco = banco,
+                totalAsignados = asignadosSesion,
+                onAsignar = { paciente, exerciseId, _, sets, reps ->
+                    val u = usuario
+                    if (u != null) scope.launch {
+                        if (firestore.asignarEjercicio(paciente.uid, u.idToken, exerciseId, sets, reps)) {
+                            asignadosSesion++
+                        }
+                    }
                 },
                 onCerrarSesion = {
                     sesion.cerrarSesion()
+                    asignaciones = emptyList()
+                    registros = emptyMap()
+                    pacientes = emptyList()
+                    asignadosSesion = 0
+                    recordatorio.cancelar()
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
                     }
-                    recordatorio.cancelar()
                 }
             )
         }
+
         composable<RutaProfesionales> {
             ProfesionalesScreen(
-                profesionales = profesionalesDePrueba,
+                profesionales = profesionales,
                 seleccionado = profesional,
-                onSeleccionar = { profesional = it },
+                onSeleccionar = { p ->
+                    profesional = p
+                    val u = usuario
+                    if (u != null && p.uid.isNotBlank()) {
+                        scope.launch { firestore.guardarMedico(u.uid, u.idToken, p.uid) }
+                    }
+                },
                 onVolver = { navController.popBackStack() }
             )
         }

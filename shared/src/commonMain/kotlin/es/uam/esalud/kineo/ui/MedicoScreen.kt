@@ -8,19 +8,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import es.uam.esalud.kineo.datos.Ejercicio
+import es.uam.esalud.kineo.datos.Paciente
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicoScreen(
     nombre: String?,
-    pacientes: List<String>,
+    pacientes: List<Paciente>,
     banco: List<Pair<String, Ejercicio>>,
     totalAsignados: Int,
-    onAsignar: (paciente: String, exerciseId: String, ejercicio: Ejercicio, sets: Int, reps: Int) -> Unit,
+    onAsignar: (paciente: Paciente, exerciseId: String, ejercicio: Ejercicio, sets: Int, reps: Int) -> Unit,
     onCerrarSesion: () -> Unit
 ) {
-    var paciente by remember { mutableStateOf(pacientes.first()) }
-    var elegido by remember { mutableStateOf(banco.first()) }
+    var paciente by remember(pacientes) { mutableStateOf(pacientes.firstOrNull()) }
+    var elegido by remember(banco) { mutableStateOf(banco.firstOrNull()) }
     var sets by remember { mutableStateOf("3") }
     var reps by remember { mutableStateOf("10") }
     var mensaje by remember { mutableStateOf<String?>(null) }
@@ -36,52 +36,50 @@ fun MedicoScreen(
         Text("Dr/a. ${nombre ?: ""}")
 
         Text("Paciente", style = MaterialTheme.typography.titleMedium)
+        if (pacientes.isEmpty()) {
+            Text("Ningún paciente te ha elegido todavía como profesional.")
+        }
         pacientes.forEach { p ->
             FilterChip(
-                selected = p == paciente,
+                selected = p.uid == paciente?.uid,
                 onClick = { paciente = p },
-                label = { Text(p) }
+                label = { Text(p.nombre) }
             )
         }
 
         Text("Ejercicio", style = MaterialTheme.typography.titleMedium)
         banco.forEach { par ->
             FilterChip(
-                selected = par.first == elegido.first,
+                selected = par.first == elegido?.first,
                 onClick = { elegido = par },
                 label = { Text(par.second.title) }
             )
         }
 
         OutlinedTextField(
-            value = sets,
-            onValueChange = { sets = it },
-            label = { Text("Series") },
-            singleLine = true
+            value = sets, onValueChange = { sets = it },
+            label = { Text("Series") }, singleLine = true
         )
         OutlinedTextField(
-            value = reps,
-            onValueChange = { reps = it },
-            label = { Text("Repeticiones") },
-            singleLine = true
+            value = reps, onValueChange = { reps = it },
+            label = { Text("Repeticiones") }, singleLine = true
         )
 
+        val p = paciente
+        val e = elegido
         Button(
             onClick = {
-                onAsignar(
-                    paciente,
-                    elegido.first,
-                    elegido.second,
-                    sets.toIntOrNull() ?: 1,
-                    reps.toIntOrNull() ?: 1
-                )
-                mensaje = "Asignado: ${elegido.second.title} a $paciente"
+                if (p != null && e != null) {
+                    onAsignar(p, e.first, e.second, sets.toIntOrNull() ?: 1, reps.toIntOrNull() ?: 1)
+                    mensaje = "Asignado: ${e.second.title} a ${p.nombre}"
+                }
             },
+            enabled = p != null && e != null,
             modifier = Modifier.fillMaxWidth().height(56.dp)
         ) { Text("Asignar ejercicio") }
 
         mensaje?.let { Text(it) }
-        Text("Ejercicios asignados en total: $totalAsignados")
+        Text("Ejercicios asignados en esta sesión: $totalAsignados")
 
         OutlinedButton(onClick = onCerrarSesion) { Text("Cerrar sesión") }
     }

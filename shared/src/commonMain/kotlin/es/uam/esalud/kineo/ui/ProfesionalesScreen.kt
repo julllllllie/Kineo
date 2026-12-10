@@ -47,7 +47,7 @@ fun ProfesionalesScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(p.nombre, style = MaterialTheme.typography.titleMedium)
-                            Text("${p.especialidad} · ${p.centro}")
+                            Text(p.especialidad)
                             if (elegido) Text("✓ Seleccionado", color = MaterialTheme.colorScheme.primary)
                         }
                     }
