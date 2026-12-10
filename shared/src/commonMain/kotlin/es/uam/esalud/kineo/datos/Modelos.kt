@@ -46,7 +46,8 @@ data class Profesional(
     val nombre: String,
     val especialidad: String = "Profesional sanitario",
     val centro: String = "",
-    val uid: String = ""
+    val uid: String = "",
+    val email: String = ""
 )
 
 

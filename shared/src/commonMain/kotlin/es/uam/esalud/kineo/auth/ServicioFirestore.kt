@@ -110,16 +110,19 @@ class ServicioFirestore(projectId: String) {
             false
         }
 
-    suspend fun guardarPerfil(uid: String, idToken: String, nombre: String, rol: String): Boolean =
+    suspend fun guardarPerfil(
+        uid: String, idToken: String, nombre: String, rol: String, email: String
+    ): Boolean =
         escribir(
             "users/$uid", idToken,
             buildJsonObject {
                 putJsonObject("fields") {
                     put("nombre", valorTexto(nombre))
                     put("rol", valorTexto(rol))
+                    put("email", valorTexto(email))
                 }
             },
-            campos = listOf("nombre", "rol")
+            campos = listOf("nombre", "rol", "email")
         )
 
     /** Pacientes que han elegido a este médico. */
@@ -148,7 +151,13 @@ class ServicioFirestore(projectId: String) {
             if (!r.status.isSuccess()) emptyList()
             else documentos(r.bodyAsText())
                 .filter { it.texto("rol") == "medico" }
-                .map { Profesional(nombre = it.texto("nombre").ifBlank { "Sin nombre" }, uid = it.id()) }
+                .map {
+                    Profesional(
+                        nombre = it.texto("nombre").ifBlank { "Sin nombre" },
+                        uid = it.id(),
+                        email = it.texto("email")
+                    )
+                }
         } catch (e: Exception) {
             println("Firestore error: ${e.message}")
             emptyList()

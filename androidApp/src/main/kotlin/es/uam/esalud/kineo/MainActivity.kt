@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import es.uam.esalud.kineo.ui.contextoApp
+import es.uam.esalud.kineo.ui.GrabadorVideo
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,8 +20,14 @@ class MainActivity : ComponentActivity() {
             pedirNotificaciones.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        setContent { App(recordatorio = RecordatorioAndroid(applicationContext)) }
+        setContent {
+            App(
+                recordatorio = RecordatorioAndroid(applicationContext),
+                grabadorVideo = grabadorVideo
+            )
+        }
     }
+    private val grabadorVideo = GrabadorVideoAndroid(this)
     private val pedirNotificaciones = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }

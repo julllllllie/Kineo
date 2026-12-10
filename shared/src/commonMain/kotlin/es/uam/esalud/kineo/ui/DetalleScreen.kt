@@ -32,6 +32,8 @@ fun DetalleScreen(
     hecho: Boolean,
     registro: RegistroEjercicio?,
     onMarcarHecho: (dolor: Int, comentario: String) -> Unit,
+    videoDisponible: Boolean,
+    onGrabarVideo: () -> Unit,
     onBack: () -> Unit
 ) {
     Column(
@@ -45,7 +47,14 @@ fun DetalleScreen(
         if (item == null) {
             Text("Ejercicio no encontrado.")
         } else {
-            DetalleContenido(item, hecho, registro, onMarcarHecho)
+            DetalleContenido(
+                item = item,
+                hecho = hecho,
+                registro = registro,
+                videoDisponible = videoDisponible,
+                onGrabarVideo = onGrabarVideo,
+                onMarcarHecho = onMarcarHecho
+            )
         }
     }
 }
@@ -55,6 +64,8 @@ private fun DetalleContenido(
     item: EjercicioAsignado,
     hecho: Boolean,
     registro: RegistroEjercicio?,
+    videoDisponible: Boolean,
+    onGrabarVideo: () -> Unit,
     onMarcarHecho: (Int, String) -> Unit
 ) {
     var mostrarDialogo by remember { mutableStateOf(false) }
@@ -108,6 +119,14 @@ private fun DetalleContenido(
             contentScale = ContentScale.FillWidth,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
         )
+    }
+
+    if (videoDisponible) {
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = onGrabarVideo,
+            modifier = Modifier.fillMaxWidth().height(56.dp)
+        ) { Text("🎥 Grabar vídeo y enviarlo al profesional") }
     }
 
     Spacer(Modifier.height(24.dp))
