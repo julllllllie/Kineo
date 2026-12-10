@@ -32,6 +32,7 @@ import es.uam.esalud.kineo.ui.ConsejosScreen
 import es.uam.esalud.kineo.datos.Profesional
 import es.uam.esalud.kineo.datos.profesionalesDePrueba
 import es.uam.esalud.kineo.ui.ProfesionalesScreen
+import es.uam.esalud.kineo.ui.Recordatorio
 
 @Serializable object RutaInicio
 @Serializable data class RutaRegistro(val medico: Boolean = false)
@@ -45,15 +46,24 @@ import es.uam.esalud.kineo.ui.ProfesionalesScreen
 @Serializable object RutaConsejos
 @Serializable object RutaProfesionales
 @Composable
-fun NavegacionApp(sesion: SesionViewModel) {
+fun NavegacionApp(sesion: SesionViewModel, recordatorio: Recordatorio) {
     val navController = rememberNavController()
     val usuario by sesion.usuario.collectAsState()
     val error by sesion.error.collectAsState()
+
 
     var registros by remember { mutableStateOf(mapOf<String, RegistroEjercicio>()) }
     var profesional by remember { mutableStateOf<Profesional?>(null) }
     var asignaciones by remember { mutableStateOf(ejerciciosDePrueba) }
     val mensajePassword by sesion.mensajePassword.collectAsState()
+
+
+// Si ya has hecho todos los ejercicios, no hace falta avisar
+    LaunchedEffect(registros.size, asignaciones.size) {
+        if (asignaciones.isNotEmpty() && registros.size >= asignaciones.size) {
+            recordatorio.cancelar()
+        }
+    }
 
     NavHost(navController = navController, startDestination = RutaInicio) {
 
@@ -111,6 +121,9 @@ fun NavegacionApp(sesion: SesionViewModel) {
                 hechos = registros.keys,
                 onConsejos = { navController.navigate(RutaConsejos) },
                 onPerfil = { navController.navigate(RutaPerfil) },
+                onProgramarRecordatorio = { h, m -> recordatorio.programarHora(h, m) },
+                onProbarRecordatorio = { recordatorio.programarEnSegundos(60) },
+                onCancelarRecordatorio = { recordatorio.cancelar() },
                 onEjercicio = { id -> navController.navigate(RutaDetalle(id)) }
             )
         }
@@ -150,6 +163,7 @@ fun NavegacionApp(sesion: SesionViewModel) {
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
                     }
+                    recordatorio.cancelar()
                 },
                 onVolver = { navController.popBackStack() }
             )
@@ -181,6 +195,7 @@ fun NavegacionApp(sesion: SesionViewModel) {
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
                     }
+                    recordatorio.cancelar()
                 }
             )
         }

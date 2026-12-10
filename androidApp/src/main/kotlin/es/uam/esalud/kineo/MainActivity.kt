@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import es.uam.esalud.kineo.ui.contextoApp
@@ -14,10 +15,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         contextoApp = applicationContext
 
-        setContent {
-            App()
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            pedirNotificaciones.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
+
+        setContent { App(recordatorio = RecordatorioAndroid(applicationContext)) }
     }
+    private val pedirNotificaciones = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 }
 
 @Preview

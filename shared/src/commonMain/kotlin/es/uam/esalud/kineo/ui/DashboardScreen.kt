@@ -27,7 +27,10 @@ fun DashboardScreen(
     onPerfil: () -> Unit,
     hechos: Set<String>,
     onEjercicio: (String) -> Unit,
-    onConsejos: () -> Unit
+    onConsejos: () -> Unit,
+    onProgramarRecordatorio: (Int, Int) -> Unit,
+    onProbarRecordatorio: () -> Unit,
+    onCancelarRecordatorio: () -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Column {
@@ -56,6 +59,13 @@ fun DashboardScreen(
                 onClick = onConsejos,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Consejos para la vida diaria") }
+            Spacer(Modifier.height(16.dp))
+
+            RecordatorioCard(
+                onProgramar = onProgramarRecordatorio,
+                onProbar = onProbarRecordatorio,
+                onCancelar = onCancelarRecordatorio
+            )
             Spacer(Modifier.height(16.dp))
 
             if (ejercicios.isEmpty()) {
