@@ -20,6 +20,9 @@ import es.uam.esalud.kineo.datos.Paciente
 import es.uam.esalud.kineo.datos.Profesional
 import es.uam.esalud.kineo.datos.RegistroEjercicio
 import es.uam.esalud.kineo.datos.consejosDePrueba
+import es.uam.esalud.kineo.datos.Mensaje
+import es.uam.esalud.kineo.ui.ChatScreen
+import kotlinx.coroutines.delay
 import es.uam.esalud.kineo.ui.ConsejosScreen
 import es.uam.esalud.kineo.ui.DashboardScreen
 import es.uam.esalud.kineo.ui.DetalleScreen
@@ -48,6 +51,7 @@ import kotlinx.serialization.Serializable
 @Serializable object RutaProfesionales
 
 @Serializable object RutaDiario
+@Serializable object RutaChat
 @Composable
 fun NavegacionApp(
     sesion: SesionViewModel,
@@ -71,6 +75,8 @@ fun NavegacionApp(
     var diario by remember {
         mutableStateOf<Pair<String, List<Pair<String, RegistroEjercicio>>>?>(null)
     }
+    var chat by remember { mutableStateOf<Pair<String, String>?>(null) }  // (uid del paciente, título)
+    var mensajes by remember { mutableStateOf<List<Mensaje>>(emptyList()) }
 
     // Guarda nombre y rol como campos reales en users/{uid}
     LaunchedEffect(usuario?.uid, usuario?.nombre) {
@@ -227,8 +233,19 @@ fun NavegacionApp(
                     profesional = null
                     profesionales = emptyList()
                     recordatorio.cancelar()
+                    chat = null
+                    mensajes = emptyList()
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
+                    }
+                },
+                chatDisponible = profesional != null,
+                onAbrirChat = {
+                    val u = usuario
+                    if (u != null) {
+                        chat = u.uid to "Chat con ${profesional?.nombre ?: "mi profesional"}"
+                        mensajes = emptyList()
+                        navController.navigate(RutaChat)
                     }
                 },
                 onVolver = { navController.popBackStack() }
@@ -258,6 +275,11 @@ fun NavegacionApp(
                 pacientes = pacientes,
                 banco = banco,
                 totalAsignados = asignadosSesion,
+                onChat = { p ->
+                    chat = p.uid to "Chat con ${p.nombre}"
+                    mensajes = emptyList()
+                    navController.navigate(RutaChat)
+                },
                 onAsignar = { paciente, exerciseId, _, sets, reps ->
                     val u = usuario
                     if (u != null) scope.launch {
@@ -286,6 +308,8 @@ fun NavegacionApp(
                     pacientes = emptyList()
                     asignadosSesion = 0
                     diario = null
+                    chat = null
+                    mensajes = emptyList()
                     recordatorio.cancelar()
                     navController.navigate(RutaInicio) {
                         popUpTo(RutaInicio) { inclusive = true }
@@ -313,6 +337,38 @@ fun NavegacionApp(
                 paciente = diario?.first ?: "",
                 entradas = diario?.second ?: emptyList(),
                 onVolver = { navController.popBackStack() }
+            )
+        }
+        composable<RutaChat> {
+            val c = chat
+
+            // Actualiza la conversación cada 3 segundos mientras la pantalla está abierta
+            LaunchedEffect(c?.first) {
+                val u = usuario
+                if (u != null && c != null) {
+                    while (true) {
+                        mensajes = firestore.cargarMensajes(c.first, u.idToken)
+                        delay(3000)
+                    }
+                }
+            }
+
+            ChatScreen(
+                titulo = c?.second ?: "",
+                mensajes = mensajes,
+                miUid = usuario?.uid ?: "",
+                onEnviar = { texto ->
+                    val u = usuario
+                    if (u != null && c != null) scope.launch {
+                        if (firestore.enviarMensaje(c.first, u.idToken, u.uid, u.nombre ?: u.email, texto)) {
+                            mensajes = firestore.cargarMensajes(c.first, u.idToken)
+                        }
+                    }
+                },
+                onVolver = {
+                    mensajes = emptyList()
+                    navController.popBackStack()
+                }
             )
         }
     }

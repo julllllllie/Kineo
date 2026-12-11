@@ -20,6 +20,8 @@ import es.uam.esalud.kineo.datos.Asignacion
 import es.uam.esalud.kineo.datos.Paciente
 import io.ktor.http.content.TextContent
 import es.uam.esalud.kineo.datos.Profesional
+import es.uam.esalud.kineo.datos.Mensaje
+import io.ktor.client.request.post
 
 class ServicioFirestore(projectId: String) {
 
@@ -227,6 +229,49 @@ class ServicioFirestore(projectId: String) {
         } catch (e: Exception) {
             println("Firestore error: ${e.message}")
             ""
+        }
+
+    /** Envía un mensaje a la conversación del paciente (users/{duenoUid}/mensajes). */
+    suspend fun enviarMensaje(
+        duenoUid: String, idToken: String, autorUid: String, autorNombre: String, texto: String
+    ): Boolean =
+        try {
+            val doc = buildJsonObject {
+                putJsonObject("fields") {
+                    put("autorUid", valorTexto(autorUid))
+                    put("autorNombre", valorTexto(autorNombre))
+                    put("texto", valorTexto(texto))
+                }
+            }
+            val r = cliente.post("$base/users/$duenoUid/mensajes") {
+                header(HttpHeaders.Authorization, "Bearer $idToken")
+                setBody(TextContent(doc.toString(), ContentType.Application.Json))
+            }
+            println("Firestore enviar mensaje: ${r.status}")
+            r.status.isSuccess()
+        } catch (e: Exception) {
+            println("Firestore error: ${e.message}")
+            false
+        }
+
+    /** Mensajes de la conversación, del más antiguo al más reciente. */
+    suspend fun cargarMensajes(duenoUid: String, idToken: String): List<Mensaje> =
+        try {
+            val r = cliente.get("$base/users/$duenoUid/mensajes?pageSize=300") {
+                header(HttpHeaders.Authorization, "Bearer $idToken")
+            }
+            if (!r.status.isSuccess()) emptyList()
+            else documentos(r.bodyAsText()).map {
+                Mensaje(
+                    autorUid = it.texto("autorUid"),
+                    autorNombre = it.texto("autorNombre"),
+                    texto = it.texto("texto"),
+                    creado = it["createTime"]?.jsonPrimitive?.contentOrNull ?: ""
+                )
+            }.sortedBy { it.creado }
+        } catch (e: Exception) {
+            println("Firestore error: ${e.message}")
+            emptyList()
         }
 
 }

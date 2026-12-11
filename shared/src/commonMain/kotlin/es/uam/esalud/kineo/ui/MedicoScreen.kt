@@ -1,15 +1,38 @@
 package es.uam.esalud.kineo.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import es.uam.esalud.kineo.datos.*
-import androidx.compose.foundation.*
-import androidx.compose.foundation.clickable
+import es.uam.esalud.kineo.datos.Ejercicio
+import es.uam.esalud.kineo.datos.Paciente
 
 @Composable
 fun MedicoScreen(
@@ -18,10 +41,11 @@ fun MedicoScreen(
     banco: List<Pair<String, Ejercicio>>,
     totalAsignados: Int,
     onVerDiario: (Paciente) -> Unit,
+    onChat: (Paciente) -> Unit,
     onAsignar: (paciente: Paciente, exerciseId: String, ejercicio: Ejercicio, sets: Int, reps: Int) -> Unit,
     onCerrarSesion: () -> Unit
 ) {
-    var paciente by remember(pacientes) {mutableStateOf(pacientes.firstOrNull()) }
+    var paciente by remember(pacientes) { mutableStateOf(pacientes.firstOrNull()) }
     var elegido by remember(banco) { mutableStateOf<Pair<String, Ejercicio>?>(null) }
     var categoria by remember(banco) { mutableStateOf<String?>(null) }
     var sets by remember { mutableStateOf("3") }
@@ -32,14 +56,15 @@ fun MedicoScreen(
     var busqueda by remember { mutableStateOf("") }
     var busquedaPaciente by remember { mutableStateOf("") }
 
-
     val categorias = remember(banco) {
         banco.map { it.second.categoria }.filter { it.isNotBlank() }.distinct().sorted()
     }
     val sugerencias = remember(banco, categoria, busqueda) {
         banco
-            .filter { (categoria == null || it.second.categoria == categoria) &&
-                    (busqueda.isBlank() || it.second.title.contains(busqueda, ignoreCase = true)) }
+            .filter {
+                (categoria == null || it.second.categoria == categoria) &&
+                        (busqueda.isBlank() || it.second.title.contains(busqueda, ignoreCase = true))
+            }
             .sortedWith(
                 compareByDescending<Pair<String, Ejercicio>> {
                     busqueda.isNotBlank() && it.second.title.startsWith(busqueda, ignoreCase = true)
@@ -55,7 +80,6 @@ fun MedicoScreen(
             }.thenBy { it.nombre }
         )
 
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -66,6 +90,7 @@ fun MedicoScreen(
         Text("Panel del profesional", style = MaterialTheme.typography.headlineMedium)
         Text("Dr/a. ${nombre ?: ""}")
 
+        // ---------- Paciente ----------
         Text("Paciente", style = MaterialTheme.typography.titleMedium)
         if (pacientes.isEmpty()) {
             Text("Ningún paciente te ha elegido todavía como profesional.")
@@ -80,6 +105,7 @@ fun MedicoScreen(
 
             val seleccionado = paciente
             if (seleccionado == null) {
+                // Lista de coincidencias: cada paciente con Ver diario y Chat
                 if (pacientesFiltrados.isEmpty()) {
                     Text("Ningún paciente coincide.")
                 } else {
@@ -98,26 +124,29 @@ fun MedicoScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(p.nombre, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { onVerDiario(p) }) { Text("Ver diario") }
+                                    TextButton(onClick = { onVerDiario(p) }) { Text("Diario") }
+                                    TextButton(onClick = { onChat(p) }) { Text("Chat") }
                                 }
                             }
                         }
                     }
                 }
             } else {
+                // Paciente seleccionado: nombre y acciones
+                Text("Paciente: ${seleccionado.nombre}", style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { paciente = null; busquedaPaciente = "" }) {
-                        Text("Cambiar paciente")
+                        Text("Cambiar")
                     }
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(4.dp))
                     TextButton(onClick = { onVerDiario(seleccionado) }) { Text("Ver diario") }
+                    Spacer(Modifier.width(4.dp))
+                    TextButton(onClick = { onChat(seleccionado) }) { Text("Chat") }
                 }
             }
         }
 
-
-
-
+        // ---------- Ejercicio ----------
         Text("Ejercicio", style = MaterialTheme.typography.titleMedium)
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -188,6 +217,7 @@ fun MedicoScreen(
             label = { Text("Repeticiones") }, singleLine = true
         )
 
+        // ---------- Asignar ----------
         val p = paciente
         val e = elegido
         Button(

@@ -17,6 +17,8 @@ fun PerfilScreen(
     onCambiarPassword: () -> Unit,
     onCerrarSesion: () -> Unit,
     onVolver: () -> Unit,
+    chatDisponible: Boolean,
+    onAbrirChat: () -> Unit,
     onElegirProfesional: () -> Unit
 ) {
     var editando by remember { mutableStateOf(false) }
@@ -64,6 +66,11 @@ fun PerfilScreen(
         Text("Mi profesional", style = MaterialTheme.typography.titleMedium)
         Card(modifier = Modifier.fillMaxWidth()) {
             Text(medico, modifier = Modifier.padding(16.dp))
+            if (chatDisponible) {
+                Button(onClick = onAbrirChat, modifier = Modifier.fillMaxWidth()) {
+                    Text("💬 Chat con mi profesional")
+                }
+            }
             OutlinedButton(onClick = onElegirProfesional) { Text("Buscar / cambiar profesional") }
         }
 

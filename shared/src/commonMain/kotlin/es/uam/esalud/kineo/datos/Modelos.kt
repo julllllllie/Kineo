@@ -50,5 +50,11 @@ data class Profesional(
     val email: String = ""
 )
 
+data class Mensaje(
+    val autorUid: String,
+    val autorNombre: String,
+    val texto: String,
+    val creado: String
+)
 
 data class Paciente(val uid: String, val nombre: String)
