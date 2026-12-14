@@ -18,16 +18,13 @@ import androidx.compose.ui.unit.dp
 import es.uam.esalud.kineo.datos.EjercicioAsignado
 import es.uam.esalud.kineo.logica.porcentajeProgreso
 import kineo.shared.generated.resources.Res
-import kineo.shared.generated.resources.hombro1
-import kineo.shared.generated.resources.rodilla1
+import kineo.shared.generated.resources.allDrawableResources
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-fun imagenPorNombre(nombre: String): DrawableResource? = when (nombre) {
-    "rodilla1" -> Res.drawable.rodilla1
-    "hombro1" -> Res.drawable.hombro1
-    else -> null
-}
+
+fun imagenPorNombre(nombre: String): DrawableResource? = Res.allDrawableResources[nombre]
+
 @Composable
 fun DashboardScreen(
     nombre: String?,
