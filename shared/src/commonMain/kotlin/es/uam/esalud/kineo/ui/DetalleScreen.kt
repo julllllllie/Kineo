@@ -62,8 +62,8 @@ private fun DetalleContenido(
 
     val ej = item.ejercicio
     val asig = item.asignacion
+    val segundos = if (asig.time > 0) asig.time else ej.duracion
     val uriHandler = LocalUriHandler.current
-    val imagen = imagenPorNombre(ej.img)
 
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -226,11 +226,9 @@ private fun DetalleContenido(
         }
 
 
-        if (asig.time > 0) {
-            Spacer(Modifier.height(16.dp))
-            CronometroEjercicio(
-                duracionSegundos = asig.time
-            )
+        if (segundos > 0) {
+            Spacer(Modifier.height(24.dp))
+            CronometroEjercicio(duracionSegundos = segundos)
         }
 
 
