@@ -46,6 +46,7 @@ class ServicioFirestore(projectId: String) {
                     descripcion = d.texto("descripcion"),
                     categoria = d.texto("categoria"),
                     img = d.primerTexto("img"),
+                    duracion = d.numero("time"),
                     videoUrl = d.texto("videoUrl")
                 )
             }
@@ -277,7 +278,14 @@ class ServicioFirestore(projectId: String) {
 }
 
 // --- Lectura del JSON de Firestore (cada valor viene envuelto con su tipo) ---
-
+/** Lee un número aunque en Firestore esté guardado como entero, decimal o texto. */
+private fun JsonObject.numero(nombre: String): Int {
+    val c = campo(nombre) ?: return 0
+    c["integerValue"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()?.let { return it }
+    c["doubleValue"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()?.let { return it.toInt() }
+    c["stringValue"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()?.let { return it }
+    return 0
+}
 private fun valorTexto(s: String) = buildJsonObject { put("stringValue", s) }
 private fun valorEntero(i: Int) = buildJsonObject { put("integerValue", i.toString()) }
 

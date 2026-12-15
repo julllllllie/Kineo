@@ -5,7 +5,8 @@ data class Ejercicio(
     val descripcion: String = "",
     val categoria: String = "",
     val img: String = "",
-    val videoUrl: String = ""
+    val videoUrl: String = "",
+    val duracion: Int = 0
 )
 
 data class Asignacion(
