@@ -177,27 +177,29 @@ private fun DetalleContenido(
                             Text("Tiempo", style = MaterialTheme.typography.bodySmall)
                         }
                     }
+
+
                 }
 
-                Text(
-                    "Descripción",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
 
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    ej.descripcion,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
 
         Spacer(Modifier.height(20.dp))
 
+        Text(
+            "Descripción",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold
+        )
 
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            ej.descripcion,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         Spacer(Modifier.height(20.dp))
 
