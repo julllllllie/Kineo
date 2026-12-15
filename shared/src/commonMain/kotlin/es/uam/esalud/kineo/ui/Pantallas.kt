@@ -74,7 +74,7 @@ fun InicioScreen(onRegistro: () -> Unit, onLogin: () -> Unit, onRegistroMedico: 
                 .safeContentPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.weight(1f))
+
 
             Image(
                 painter = painterResource(Res.drawable.logo_kineo_general),
@@ -85,7 +85,8 @@ fun InicioScreen(onRegistro: () -> Unit, onLogin: () -> Unit, onRegistroMedico: 
                     .size(72.dp)
             )
 
-            Spacer(Modifier.weight(1.2f))
+
+            Spacer(Modifier.weight(1f))
 
             BotonGrande("Registro", onRegistro)
 
